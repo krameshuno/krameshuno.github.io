@@ -1,0 +1,40 @@
+name: Deploy dashboards page to Firebase Hosting
+
+# Publishes dashboards.html as the home page of https://sriramdashboards.web.app
+# (the links page for all dashboards). Runs when the page changes, or by hand.
+
+on:
+  push:
+    branches: [master]
+    paths: ["dashboards.html", "firebase.json", ".github/workflows/firebase_hosting.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build the site folder
+        run: |
+          mkdir -p _firebase
+          cp dashboards.html _firebase/index.html
+      - name: Deploy
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Add the FIREBASE_SERVICE_ACCOUNT secret (service account key JSON for krameshuno-dashboards)"
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          FB="npx --yes firebase-tools@13 --project krameshuno-dashboards --non-interactive"
+          # new projects get Hosting sites on demand: create the site once
+          $FB hosting:sites:get sriramdashboards >/dev/null 2>&1 || $FB hosting:sites:create sriramdashboards
+          $FB deploy --only hosting
