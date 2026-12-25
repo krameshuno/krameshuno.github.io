@@ -3,6 +3,8 @@ name: Check dashboards and deploy to Firebase Hosting
 # Publishes https://sriramdashboards.web.app:
 #   /         dashboards.html, the links page for all dashboards
 #   /health   the health monitor, from https://github.com/krameshuno/dashboard-health
+# It also publishes https://world-stock-indices.web.app from
+# https://github.com/krameshuno/stock-indices-dashboard, when its data or page has changed.
 # A Firebase deploy replaces the whole site, so both pages always go out together. Every
 # run checks the dashboards first and updates the health collection in Firestore.
 
@@ -34,6 +36,10 @@ jobs:
         with:
           repository: krameshuno/dashboard-health
           path: _health
+      - uses: actions/checkout@v4
+        with:
+          repository: krameshuno/stock-indices-dashboard
+          path: _stocks
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -43,6 +49,13 @@ jobs:
         with:
           node-version: "20"
       - run: pip install -q -r _health/requirements.txt
+      # A problem here must not stop the health check, which records it as a failure instead.
+      - name: Publish the stock indices dashboard if it changed
+        id: stocks
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python _stocks/publish_firebase.py
       - name: Build the site folder
         run: |
           mkdir -p _firebase/health
@@ -52,6 +65,7 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GITHUB_TOKEN: ${{ github.token }}
+          NOT_PUBLISHED: ${{ steps.stocks.outcome == 'failure' && 'stocks' || '' }}
         run: python _health/monitor.py _firebase/health/data.json
       - name: Deploy
         env:
