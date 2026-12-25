@@ -14,6 +14,11 @@
   a.card:hover { border-color: #58a6ff; }
   .card h2 { margin: 0 0 8px; font-size: 1.15rem; color: #58a6ff; }
   .card p { margin: 0; color: #8b949e; font-size: .95rem; line-height: 1.5; }
+  .status { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: .9rem; color: #e6edf3; }
+  .status svg { width: 16px; height: 16px; flex: none; }
+  .status span { color: #8b949e; }
+  p.health { margin: 20px 0 4px; }
+  p.health a { color: #58a6ff; }
   footer { color: #8b949e; font-size: .85rem; margin-top: 40px; }
 </style>
 </head>
@@ -21,27 +26,28 @@
 <main>
   <h1>My Dashboards</h1>
   <p class="subtitle">A collection of live dashboards by Kartthika Ramesh</p>
+  <p class="health"><a href="https://sriramdashboards.web.app/health">Dashboard health</a></p>
   <ul class="cards">
     <li>
-      <a class="card" href="https://afise-enrollment.web.app/">
+      <a class="card" data-app="afise" href="https://afise-enrollment.web.app/">
         <h2>BSU Enrollment Dashboard</h2>
         <p>Daily enrollment for Bowie State ACCT, BUIS, ECON, FINA and INSS courses — registrations, seats and rooms.</p>
       </a>
     </li>
     <li>
-      <a class="card" href="https://useconomy.web.app/">
+      <a class="card" data-app="econ" href="https://useconomy.web.app/">
         <h2>Econ Dashboard</h2>
         <p>U.S. jobs, inflation and GDP, updated automatically from the BLS and BEA APIs, plus Treasury yields and federal debt.</p>
       </a>
     </li>
     <li>
-      <a class="card" href="https://buffett-value-check.web.app/">
+      <a class="card" data-app="buffett" href="https://buffett-value-check.web.app/">
         <h2>Buffett Dashboard</h2>
         <p>Buffett-style stock analysis: company quality, fair value, margin of safety, the Buffett Indicator and the Berkshire portfolio.</p>
       </a>
     </li>
     <li>
-      <a class="card" href="https://krameshuno.github.io/stock-indices-dashboard/">
+      <a class="card" data-app="stocks" href="https://krameshuno.github.io/stock-indices-dashboard/">
         <h2>Stock Indices Dashboard</h2>
         <p>Major global stock indices with daily changes, historical charts and automated morning/evening updates.</p>
       </a>
@@ -49,5 +55,31 @@
   </ul>
   <footer>Source repositories: <a href="https://github.com/krameshuno?tab=repositories" style="color:#58a6ff">github.com/krameshuno</a></footer>
 </main>
+<script>
+// Health status on each card, from the monitor (github.com/krameshuno/dashboard-health).
+// If it cannot be read, or is over three hours old, the cards simply show no status.
+(async () => {
+  const HEALTH = {
+    healthy: ["Healthy", '<circle cx="9" cy="9" r="8" fill="#0aac23"/><path d="M5 9.3l2.7 2.7L13 6.5" fill="none" stroke="#fff" stroke-width="2"/>'],
+    warning: ["Warning", '<path d="M9 1.2L17.4 16.4H.6z" fill="#fbb315"/><path d="M9 6.6v4.6M9 12.7v1.8" stroke="#0b0b0b" stroke-width="1.9"/>'],
+    critical: ["Critical", '<path d="M5.6.8h6.8l4.8 4.8v6.8l-4.8 4.8H5.6L.8 12.4V5.6z" fill="#dc3c3d"/><path d="M6 6l6 6M12 6l-6 6" stroke="#fff" stroke-width="2"/>'],
+  };
+  try {
+    const data = await (await fetch("https://sriramdashboards.web.app/health/data.json", {cache: "no-cache"})).json();
+    if (Date.now() - new Date(data.checked_at) > 3 * 3600 * 1000) return;
+    for (const app of data.apps) {
+      const card = document.querySelector(`[data-app="${app.id}"]`);
+      if (!card) continue;
+      const [label, icon] = HEALTH[app.status];
+      const row = document.createElement("div"), note = document.createElement("span");
+      row.className = "status";
+      row.innerHTML = `<svg viewBox="0 0 18 18" aria-hidden="true">${icon}</svg>`;
+      note.textContent = !app.site.up ? "website down" : app.failures_5d ? `${app.failures_5d} failure${app.failures_5d === 1 ? "" : "s"} in 5 days` : "no failures in 5 days";
+      row.append(label, note);
+      card.append(row);
+    }
+  } catch (error) { /* no status shown */ }
+})();
+</script>
 </body>
 </html>

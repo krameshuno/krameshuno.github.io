@@ -1,9 +1,14 @@
-name: Deploy dashboards page to Firebase Hosting
+name: Check dashboards and deploy to Firebase Hosting
 
-# Publishes dashboards.html as the home page of https://sriramdashboards.web.app
-# (the links page for all dashboards). Runs when the page changes, or by hand.
+# Publishes https://sriramdashboards.web.app:
+#   /         dashboards.html, the links page for all dashboards
+#   /health   the health monitor, from https://github.com/krameshuno/dashboard-health
+# A Firebase deploy replaces the whole site, so both pages always go out together. Every
+# run checks the dashboards first and updates the health collection in Firestore.
 
 on:
+  schedule:
+    - cron: "7,37 * * * *"
   push:
     branches: [master]
     paths: ["dashboards.html", "firebase.json", ".github/workflows/firebase_hosting.yml"]
@@ -11,19 +16,41 @@ on:
 
 permissions:
   contents: read
+  actions: write           # lets the run keep its own schedule active (see the last step)
+
+concurrency:
+  group: firebase-hosting
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: krameshuno/dashboard-health
+          path: _health
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: _health/requirements.txt
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - run: pip install -q -r _health/requirements.txt
       - name: Build the site folder
         run: |
-          mkdir -p _firebase
+          mkdir -p _firebase/health
           cp dashboards.html _firebase/index.html
+          cp -r _health/site/. _firebase/health/
+      - name: Check the dashboards and update the health collection
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python _health/monitor.py _firebase/health/data.json
       - name: Deploy
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -37,4 +64,14 @@ jobs:
           FB="npx --yes firebase-tools@13 --project krameshuno-dashboards --non-interactive"
           # new projects get Hosting sites on demand: create the site once
           $FB hosting:sites:get sriramdashboards >/dev/null 2>&1 || $FB hosting:sites:create sriramdashboards
-          $FB deploy --only hosting
+          # one more try, because the package registry and Firebase sometimes hiccup
+          $FB deploy --only hosting || { sleep 20; $FB deploy --only hosting; }
+      # GitHub turns off schedules in public repositories after 60 days without activity.
+      # Enabling the workflow again on every run restarts that count.
+      - name: Keep the schedule active
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow enable firebase_hosting.yml
