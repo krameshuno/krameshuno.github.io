@@ -7,7 +7,7 @@ name: Check dashboards and deploy to Firebase Hosting
 # run checks the dashboards first and updates the health collection in Firestore.
 
 on:
-  # cron-job.org starts this every 10 minutes (workflow_dispatch). GitHub's own schedule stays as
+  # cron-job.org starts this every 5 minutes (workflow_dispatch). GitHub's own schedule stays as
   # a backup in case the outside timer stops.
   schedule:
     - cron: "7,37 * * * *"
