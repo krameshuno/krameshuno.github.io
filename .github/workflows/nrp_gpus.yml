@@ -1,6 +1,6 @@
 name: Update NRP GPUs
 
-# Publishes https://nrp-gpus.web.app from https://github.com/krameshuno/nrp-gpu-dashboard.
+# Publishes https://checkavailgpus.web.app from https://github.com/krameshuno/nrp-gpu-dashboard.
 # It runs here because this repository holds the FIREBASE_SERVICE_ACCOUNT secret. The site is
 # separate from sriramdashboards, so updating it every 5 minutes never touches the other pages.
 
@@ -32,6 +32,7 @@ jobs:
       - run: python3 update.py
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          HOSTING_SITE: nrp-gpus
-          # creates the site if needed; the timed runs skip this
+          HOSTING_SITE: checkavailgpus
+          OLD_SITE: nrp-gpus        # forwards to the new address
+          # creates the site if needed and sets up the forwarding; the timed runs skip this
           SET_UP_SITE: ${{ github.event_name != 'workflow_dispatch' }}
