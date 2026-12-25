@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write          # the daily heartbeat commit (see "Record a heartbeat")
   actions: write           # lets the run keep its own schedule active (see the last step)
 
 concurrency:
@@ -68,6 +68,22 @@ jobs:
           $FB hosting:sites:get sriramdashboards >/dev/null 2>&1 || $FB hosting:sites:create sriramdashboards
           # one more try, because the package registry and Firebase sometimes hiccup
           $FB deploy --only hosting || { sleep 20; $FB deploy --only hosting; }
+      # One small commit a day keeps the repository active, so GitHub never treats it as
+      # inactive. Later runs that day change nothing and commit nothing.
+      - name: Record a heartbeat
+        if: success()
+        continue-on-error: true
+        run: |
+          mkdir -p .health
+          today=$(TZ=America/New_York date +%F)
+          if [ "$(cat .health/heartbeat.txt 2>/dev/null | head -1)" != "$today" ]; then
+            printf '%s\nLast successful health check day (New York time). Written once a day by firebase_hosting.yml.\n' "$today" > .health/heartbeat.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .health/heartbeat.txt
+            git commit -m "Health check heartbeat $today"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          fi
       # GitHub turns off schedules in public repositories after 60 days without activity.
       # Enabling the workflow again on every run restarts that count.
       - name: Keep the schedule active
