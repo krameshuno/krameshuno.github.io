@@ -1,0 +1,2 @@
+2026-12-25
+Last successful health check day (New York time). Written once a day by firebase_hosting.yml.
