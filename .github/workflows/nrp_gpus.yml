@@ -1,0 +1,37 @@
+name: Update NRP GPUs
+
+# Publishes https://nrp-gpus.web.app from https://github.com/krameshuno/nrp-gpu-dashboard.
+# It runs here because this repository holds the FIREBASE_SERVICE_ACCOUNT secret. The site is
+# separate from sriramdashboards, so updating it every minute never touches the other pages.
+
+on:
+  # cron-job.org starts this every minute (workflow_dispatch). GitHub's own schedule is a backup.
+  schedule:
+    - cron: "*/15 * * * *"
+  push:
+    branches: [master]
+    paths: [".github/workflows/nrp_gpus.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nrp-gpus
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: krameshuno/nrp-gpu-dashboard
+      - run: pip install -q --break-system-packages -r requirements.txt
+      - run: python3 update.py
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          HOSTING_SITE: nrp-gpus
+          # creates the site if needed; the every-minute runs skip this
+          SET_UP_SITE: ${{ github.event_name != 'workflow_dispatch' }}
