@@ -2,10 +2,10 @@ name: Update NRP GPUs
 
 # Publishes https://nrp-gpus.web.app from https://github.com/krameshuno/nrp-gpu-dashboard.
 # It runs here because this repository holds the FIREBASE_SERVICE_ACCOUNT secret. The site is
-# separate from sriramdashboards, so updating it every minute never touches the other pages.
+# separate from sriramdashboards, so updating it every 5 minutes never touches the other pages.
 
 on:
-  # cron-job.org starts this every minute (workflow_dispatch). GitHub's own schedule is a backup.
+  # cron-job.org starts this every 5 minutes (workflow_dispatch). GitHub's own schedule is a backup.
   schedule:
     - cron: "*/15 * * * *"
   push:
@@ -33,5 +33,5 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           HOSTING_SITE: nrp-gpus
-          # creates the site if needed; the every-minute runs skip this
+          # creates the site if needed; the timed runs skip this
           SET_UP_SITE: ${{ github.event_name != 'workflow_dispatch' }}
