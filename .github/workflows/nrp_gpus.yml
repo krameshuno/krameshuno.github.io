@@ -2,12 +2,16 @@ name: Update NRP GPUs
 
 # Publishes https://checkavailgpus.web.app from https://github.com/krameshuno/nrp-gpu-dashboard.
 # It runs here because this repository holds the FIREBASE_SERVICE_ACCOUNT secret. The site is
-# separate from sriramdashboards, so updating it every 5 minutes never touches the other pages.
+# separate from sriramdashboards, so updating it never touches the other pages. The page's live list
+# comes from the nrp-gpus-live Cloudflare relay (every 10 seconds); this run only publishes the page
+# itself and a backup copy of the list (data.json), so once a day is enough.
 
 on:
-  # cron-job.org starts this every 5 minutes (workflow_dispatch). GitHub's own schedule is a backup.
+  # cron-job.org starts this once a day at 7:23 AM ET (workflow_dispatch); GitHub's own schedule is a
+  # backup at 19:23 UTC (2:23 PM EST). A change to the page in nrp-gpu-dashboard goes live at the next
+  # run; start it by hand to publish sooner.
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "23 19 * * *"
   push:
     branches: [master]
     paths: [".github/workflows/nrp_gpus.yml"]
