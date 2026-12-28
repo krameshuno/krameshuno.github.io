@@ -71,7 +71,7 @@
     <li>
       <a class="card" id="health" href="https://sriramdashboards.web.app/health">
         <h2>Dashboard Health</h2>
-        <p>Whether each dashboard is up, updating on time and showing its newest data, with every failure from the last 5 days.</p>
+        <p>Whether each dashboard is up and current, and whether the daily 529 contributions and Public.com buys ran, over the last 5 days.</p>
       </a>
     </li>
   </ul>
@@ -122,10 +122,12 @@ function render() {
       last, (app.next_updates || []).find(t => new Date(t) > Date.now()));
   }
   // The health tile sums them up and wears the worst status. Its check runs every 5 minutes.
-  const count = status => data.apps.filter(app => app.status === status).length;
+  const all = [...data.apps, ...(data.jobs || [])];
+  const count = status => all.filter(app => app.status === status).length;
   const worst = ["critical", "warning", "healthy"].find(count);
   show(document.getElementById("health"), worst, `${count(worst)} ${HEALTH[worst][0].toLowerCase()}`,
-    ["warning", "healthy"].filter(status => status !== worst && count(status)).map(status => `${count(status)} ${HEALTH[status][0].toLowerCase()}`).join(", "),
+    ["warning", "healthy"].filter(status => status !== worst && count(status)).map(status => `${count(status)} ${HEALTH[status][0].toLowerCase()}`)
+      .concat(count("unknown") ? `${count("unknown")} not checked` : []).join(", "),
     data.checked_at, (Math.floor(Date.now() / FIVE) + 1) * FIVE);
 }
 
