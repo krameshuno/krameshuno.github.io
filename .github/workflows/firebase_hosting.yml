@@ -67,6 +67,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           # read-only: Actions runs of the private md529-contribute and daily-ira-buy repositories
           PRIVATE_RUNS_TOKEN: ${{ secrets.PRIVATE_RUNS_TOKEN }}
+          # Maryland ABLE records (able-contribute's Firebase project); falls back to this site's key
+          ABLE_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.ABLE_FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT }}
           NOT_PUBLISHED: ${{ steps.stocks.outcome == 'failure' && 'stocks' || '' }}
         run: python _health/monitor.py _firebase/health/data.json
       - name: Deploy
