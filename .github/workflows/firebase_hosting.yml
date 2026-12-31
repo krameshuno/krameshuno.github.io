@@ -64,13 +64,22 @@ jobs:
       - name: Check the dashboards and update the health collection
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          MILVUS_URI: ${{ secrets.MILVUS_URI }}
+          MILVUS_USER: ${{ secrets.MILVUS_USER }}
+          MILVUS_PASSWORD: ${{ secrets.MILVUS_PASSWORD }}
+          MILVUS_DB: ${{ secrets.MILVUS_DB }}
+          NRP_API_KEY: ${{ secrets.NRP_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           # read-only: Actions runs of the private md529-contribute and daily-ira-buy repositories
           PRIVATE_RUNS_TOKEN: ${{ secrets.PRIVATE_RUNS_TOKEN }}
           # Maryland ABLE records (able-contribute's Firebase project); falls back to this site's key
           ABLE_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.ABLE_FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT }}
           NOT_PUBLISHED: ${{ steps.stocks.outcome == 'failure' && 'stocks' || '' }}
-        run: python _health/monitor.py _firebase/health/data.json
+        run: |
+          if [ -n "$MILVUS_USER" ] && [ -n "$MILVUS_PASSWORD" ] && [ -n "$NRP_API_KEY" ]; then
+            pip install -q pymilvus
+          fi
+          python _health/monitor.py _firebase/health/data.json
       - name: Deploy
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
